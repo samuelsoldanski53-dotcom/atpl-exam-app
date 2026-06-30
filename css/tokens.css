@@ -1,0 +1,112 @@
+/* ============================================================
+   ATPL EXAM — Design Tokens
+   Aesthetic: night-flight instrument panel. Dark mode reads like
+   a cockpit at altitude (deep navy, amber glow, cyan confirm).
+   Light mode reads like aeronautical chart paper (cream, navy ink).
+   ============================================================ */
+
+@font-face {
+  font-family: 'Spline Sans Mono';
+  src: local('Spline Sans Mono');
+}
+
+:root {
+  /* ---- Light theme (chart paper) ---- */
+  --bg: #F6F2E7;
+  --bg-elevated: #FFFFFF;
+  --bg-panel: #EFE9D8;
+  --bg-inset: #E6DFC9;
+  --ink: #1B2430;
+  --ink-soft: #4B5563;
+  --ink-faint: #8A8775;
+  --rule: #D8D0B8;
+  --rule-strong: #BDB495;
+  --accent: #B5651D;       /* terracotta amber — chart compass rose */
+  --accent-ink: #FFFFFF;
+  --amber: #C17A1F;
+  --amber-glow: rgba(193,122,31,0.18);
+  --teal: #1C7A6E;
+  --teal-glow: rgba(28,122,110,0.14);
+  --red: #A93838;
+  --red-glow: rgba(169,56,56,0.14);
+  --focus-ring: #1C7A6E;
+  --shadow-color: rgba(27,36,48,0.10);
+  --font-display: 'Fraunces', 'Iowan Old Style', 'Georgia', serif;
+  --font-body: 'Inter', -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Spline Sans Mono', 'IBM Plex Mono', 'SF Mono', monospace;
+}
+
+[data-theme="dark"] {
+  --bg: #0A0E16;
+  --bg-elevated: #121826;
+  --bg-panel: #161D2D;
+  --bg-inset: #0D1220;
+  --ink: #E8EAF0;
+  --ink-soft: #A7AFC2;
+  --ink-faint: #5C6479;
+  --rule: #232B3D;
+  --rule-strong: #313B52;
+  --accent: #E8A23D;        /* instrument amber glow */
+  --accent-ink: #15110A;
+  --amber: #E8A23D;
+  --amber-glow: rgba(232,162,61,0.16);
+  --teal: #3FD9B8;
+  --teal-glow: rgba(63,217,184,0.14);
+  --red: #E8635F;
+  --red-glow: rgba(232,99,95,0.14);
+  --focus-ring: #3FD9B8;
+  --shadow-color: rgba(0,0,0,0.45);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.25s ease, color 0.25s ease;
+  min-height: 100vh;
+}
+
+a { color: inherit; }
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--amber-glow);
+}
+
+.mono { font-family: var(--font-mono); letter-spacing: 0.02em; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Scrollbar (webkit) — subtle, on-brand */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--rule-strong);
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--ink-faint); }

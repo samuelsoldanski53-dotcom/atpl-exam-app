@@ -1,0 +1,16 @@
+{
+  "subjects": [
+    { "key": "air-law", "title": "Air Law and ATC", "shortTitle": "Air Law", "count": 513 },
+    { "key": "asp", "title": "Airframe, Systems and Powerplant", "shortTitle": "Airframes & Systems", "count": 603 },
+    { "key": "flight-planning", "title": "Flight Planning and Monitoring", "shortTitle": "Flight Planning", "count": 434 },
+    { "key": "general-navigation", "title": "General Navigation", "shortTitle": "Gen. Navigation", "count": 514 },
+    { "key": "hpl", "title": "Human Performance & Limitations", "shortTitle": "Human Performance", "count": 752 },
+    { "key": "instruments", "title": "Instrumentation", "shortTitle": "Instruments", "count": 372 },
+    { "key": "mass-balance", "title": "Mass & Balance", "shortTitle": "Mass & Balance", "count": 231 },
+    { "key": "meteorology", "title": "Meteorology", "shortTitle": "Meteorology", "count": 818 },
+    { "key": "ops-procedures", "title": "Operational Procedures", "shortTitle": "Ops Procedures", "count": 356 },
+    { "key": "performance", "title": "Aircraft Performance", "shortTitle": "Performance", "count": 366 },
+    { "key": "pof", "title": "Principles of Flight", "shortTitle": "Principles of Flight", "count": 431 },
+    { "key": "radio-nav", "title": "Radio Navigation", "shortTitle": "Radio Navigation", "count": 299 }
+  ]
+}

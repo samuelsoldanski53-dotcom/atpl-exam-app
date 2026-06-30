@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ATPL Ground School — Exam Trainer</title>
+<meta name="description" content="ATPL theory exam trainer built from your exam bank — exact questions, timed practice, full review with explanations.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/landing.css">
+<link rel="stylesheet" href="css/exam.css">
+<link rel="stylesheet" href="css/results.css">
+
+<style>
+  @media print {
+    .topbar, .results-actions, .explain-toggle { display: none !important; }
+    .results-shell { padding: 0; max-width: 100%; }
+    .explain-panel { display: block !important; }
+  }
+</style>
+</head>
+<body>
+<div id="app"><div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;color:#888">Loading exam bank…</div></div>
+
+<script src="js/storage.js"></script>
+<script src="js/data.js"></script>
+<script src="js/explain.js"></script>
+<script src="js/app.js"></script>
+<script src="js/ui-landing.js"></script>
+<script src="js/ui-exam.js"></script>
+<script src="js/ui-results.js"></script>
+<script>
+  App.init();
+
+  window.addEventListener('beforeunload', (e) => {
+    if (App.state.session && App.state.screen === 'exam') {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  // keyboard navigation during exam
+  document.addEventListener('keydown', (e) => {
+    if (App.state.screen !== 'exam') return;
+    if (e.target.tagName === 'TEXTAREA') return;
+    if (e.key === 'ArrowRight') App.nextQuestion();
+    if (e.key === 'ArrowLeft') App.prevQuestion();
+    if (['1','2','3','4'].includes(e.key)) {
+      const q = App.currentQuestion();
+      if (q && q.type === 'mcq') {
+        const letter = ['A','B','C','D'][Number(e.key) - 1];
+        if (q.options.find(o => o.letter === letter)) App.setAnswer(letter);
+      }
+    }
+  });
+</script>
+</body>
+</html>
