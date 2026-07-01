@@ -15,6 +15,12 @@ const App = (() => {
     durationMinutes: 60,
     shuffle: true,
 
+    // topic classification (per subject)
+    topicSelections: {},      // subjectKey -> Set-like object {topicName: true}
+    topicClassifications: {}, // subjectKey -> {questionId -> topicName}
+    topicClassifyStatus: {},  // subjectKey -> 'idle' | 'loading' | 'done' | 'error'
+    topicClassifyProgress: {},// subjectKey -> {done, total}
+
     // active session
     session: null, // {id, questions, answers, flags, startedAt, durationMinutes, subjectKeys}
     currentIndex: 0,
@@ -63,13 +69,70 @@ const App = (() => {
   // ---------- Landing screen actions ----------
   function toggleSubject(key) {
     const idx = state.selectedSubjects.indexOf(key);
-    if (idx >= 0) state.selectedSubjects.splice(idx, 1);
-    else state.selectedSubjects.push(key);
+    if (idx >= 0) {
+      state.selectedSubjects.splice(idx, 1);
+    } else {
+      state.selectedSubjects.push(key);
+      maybeStartClassification(key);
+    }
     render();
+  }
+
+  async function maybeStartClassification(subjectKey) {
+    await Topics.loadTopicMap();
+    if (!Topics.hasTopics(subjectKey)) return; // no textbook data for this subject
+    if (state.topicClassifyStatus[subjectKey] === 'loading' || state.topicClassifyStatus[subjectKey] === 'done') return;
+
+    state.topicClassifyStatus[subjectKey] = 'loading';
+    state.topicClassifyProgress[subjectKey] = { done: 0, total: 0 };
+    renderLandingIfActive();
+
+    try {
+      const subjectData = await DataStore.loadSubject(subjectKey);
+      state.topicClassifyProgress[subjectKey] = { done: 0, total: subjectData.questions.length };
+      renderLandingIfActive();
+
+      const mapping = await Topics.classifySubject(subjectKey, subjectData.questions, (done, total) => {
+        state.topicClassifyProgress[subjectKey] = { done, total };
+        renderLandingIfActive();
+      });
+
+      state.topicClassifications[subjectKey] = mapping;
+      state.topicClassifyStatus[subjectKey] = 'done';
+      // default: all topics selected (no filtering) until user narrows it down
+      state.topicSelections[subjectKey] = {};
+    } catch (e) {
+      state.topicClassifyStatus[subjectKey] = 'error';
+    }
+    renderLandingIfActive();
+  }
+
+  function renderLandingIfActive() {
+    if (state.screen === 'landing') renderers.landing();
+  }
+
+  function toggleTopic(subjectKey, topicName) {
+    const sel = state.topicSelections[subjectKey] = state.topicSelections[subjectKey] || {};
+    if (sel[topicName]) delete sel[topicName];
+    else sel[topicName] = true;
+    render();
+  }
+
+  function clearTopicSelection(subjectKey) {
+    state.topicSelections[subjectKey] = {};
+    render();
+  }
+
+  function selectedTopicsFor(subjectKey) {
+    const sel = state.topicSelections[subjectKey];
+    if (!sel) return null; // null = no filter (use all topics)
+    const keys = Object.keys(sel);
+    return keys.length ? keys : null;
   }
 
   function selectAllSubjects() {
     state.selectedSubjects = state.manifest.map(s => s.key);
+    state.selectedSubjects.forEach(maybeStartClassification);
     render();
   }
 
@@ -96,13 +159,34 @@ const App = (() => {
   async function startExam() {
     if (state.selectedSubjects.length === 0) return;
     const seed = Date.now() % 100000;
-    const questions = await DataStore.buildQuestionSet({
-      subjectKeys: state.selectedSubjects,
-      countPerSubject: state.countPerSubject,
-      shuffleQuestions: state.shuffle,
-      shuffleAcrossSubjects: state.shuffle && state.selectedSubjects.length > 1,
-      shuffleSeed: seed,
+
+    const subjects = await DataStore.loadSubjects(state.selectedSubjects);
+    let pool = [];
+    subjects.forEach(s => {
+      let qs = s.questions.slice();
+
+      // apply topic filter if the user narrowed this subject down
+      const topicFilter = selectedTopicsFor(s.key);
+      if (topicFilter && state.topicClassifications[s.key]) {
+        const mapping = state.topicClassifications[s.key];
+        qs = qs.filter(q => topicFilter.includes(mapping[q.id]));
+      }
+
+      if (state.shuffle) qs = DataStore.shuffle(qs, seed);
+      if (state.countPerSubject && state.countPerSubject !== 'all') {
+        qs = qs.slice(0, state.countPerSubject);
+      }
+      qs.forEach(q => pool.push(Object.assign({}, q, { subjectTitle: s.title })));
     });
+    if (state.shuffle && state.selectedSubjects.length > 1) {
+      pool = DataStore.shuffle(pool, seed + 7);
+    }
+    const questions = pool;
+
+    if (questions.length === 0) {
+      alert("No questions match your current topic selection — try selecting more topics.");
+      return;
+    }
 
     const session = {
       id: 'session-' + Date.now(),
@@ -349,6 +433,7 @@ const App = (() => {
     setAnswer, toggleFlag, goTo, nextQuestion, prevQuestion,
     confirmSubmit, cancelSubmit, submitExam, exitToLanding, startNewExam,
     setReviewFilter, toggleExplanation,
+    toggleTopic, clearTopicSelection, selectedTopicsFor,
     formatTime, currentQuestion, escapeHtml,
     registerRenderers,
     get root() { return root; },

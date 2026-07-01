@@ -63,7 +63,13 @@
     const estimatedQuestions = state.selectedSubjects.reduce((sum, key) => {
       const s = state.manifest.find(m => m.key === key);
       if (!s) return sum;
-      const n = state.countPerSubject === 'all' ? s.count : Math.min(state.countPerSubject, s.count);
+      let available = s.count;
+      const topicFilter = App.selectedTopicsFor(key);
+      if (topicFilter && state.topicClassifications[key]) {
+        const mapping = state.topicClassifications[key];
+        available = Object.values(mapping).filter(t => topicFilter.includes(t)).length;
+      }
+      const n = state.countPerSubject === 'all' ? available : Math.min(state.countPerSubject, available);
       return sum + n;
     }, 0);
 
@@ -105,6 +111,8 @@
             }).join('')}
           </div>
 
+          ${topicSectionHtml()}
+
           <div class="section-label">02 — Configure the exam<span class="rule"></span></div>
           <div class="config-grid">
             <div class="config-card">
@@ -143,6 +151,74 @@
       </div>
     `;
   }
+
+  function topicSectionHtml() {
+    const subjectsWithTextbooks = state.selectedSubjects.filter(key => Topics.hasTopics(key));
+    if (subjectsWithTextbooks.length === 0) return '';
+
+    return `
+      <div class="section-label">Narrow by topic <span style="font-weight:400;opacity:.7">(optional — based on the CAE Oxford textbook chapters)</span><span class="rule"></span></div>
+      <div class="topic-subjects">
+        ${subjectsWithTextbooks.map(key => topicBlockHtml(key)).join('')}
+      </div>
+    `;
+  }
+
+  function topicBlockHtml(subjectKey) {
+    const subj = state.manifest.find(m => m.key === subjectKey);
+    const status = state.topicClassifyStatus[subjectKey] || 'idle';
+    const title = subj ? subj.shortTitle : subjectKey;
+
+    if (status === 'idle' || status === 'loading') {
+      const prog = state.topicClassifyProgress[subjectKey] || { done: 0, total: 0 };
+      const pct = prog.total ? Math.round((prog.done / prog.total) * 100) : 0;
+      return `
+        <div class="topic-block">
+          <div class="topic-block-title">${escapeHtml(title)}</div>
+          <div class="topic-loading">
+            <span class="spinner"></span>
+            <span>Sorting questions into chapters… ${prog.total ? `${prog.done}/${prog.total}` : ''}</span>
+          </div>
+          <div class="topic-loading-track"><div class="topic-loading-fill" style="width:${pct}%"></div></div>
+        </div>
+      `;
+    }
+
+    if (status === 'error') {
+      return `
+        <div class="topic-block">
+          <div class="topic-block-title">${escapeHtml(title)}</div>
+          <div class="topic-error">Couldn't classify these questions right now — you can still take the full exam for this subject without topic filtering. <button class="btn btn-ghost btn-sm" onclick="App.toggleSubject('${subjectKey}');App.toggleSubject('${subjectKey}')">Retry</button></div>
+        </div>
+      `;
+    }
+
+    // done
+    const topics = Topics.topicsFor(subjectKey);
+    const mapping = state.topicClassifications[subjectKey] || {};
+    const counts = {};
+    Object.values(mapping).forEach(t => { counts[t] = (counts[t] || 0) + 1; });
+    const selected = App.selectedTopicsFor(subjectKey); // null = all
+
+    return `
+      <div class="topic-block">
+        <div class="topic-block-head">
+          <div class="topic-block-title">${escapeHtml(title)}</div>
+          ${selected ? `<button class="btn btn-ghost btn-sm" onclick="App.clearTopicSelection('${subjectKey}')">Use all topics</button>` : ''}
+        </div>
+        <div class="topic-pill-group">
+          ${topics.filter(t => counts[t]).map(t => {
+            const isActive = selected ? selected.includes(t) : false;
+            return `<button class="pill topic-pill ${isActive ? 'active' : ''}" onclick="App.toggleTopic('${subjectKey}', ${JSON.stringify(t)})">${escapeHtml(t)} <span class="topic-pill-count">${counts[t]}</span></button>`;
+          }).join('')}
+          ${counts['Unclassified'] ? `<button class="pill topic-pill ${selected && selected.includes('Unclassified') ? 'active' : ''}" onclick="App.toggleTopic('${subjectKey}', 'Unclassified')">Unclassified <span class="topic-pill-count">${counts['Unclassified']}</span></button>` : ''}
+        </div>
+        ${!selected ? `<div class="topic-hint">All topics included by default — tap any chapter above to narrow the exam down to just that topic.</div>` : ''}
+      </div>
+    `;
+  }
+
+  function escapeHtml(str) { return App.escapeHtml(str); }
 
   App.registerRenderers({ landing: renderLanding });
 
